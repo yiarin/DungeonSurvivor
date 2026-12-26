@@ -453,12 +453,13 @@ namespace DungeonSurvivor
 
         private static List<WaveConfig> BuildWaves()
         {
+            // 四波基础普通怪物总数分别为 35、80、150、200，偏向近战占比以提升爽快感并控制远程弹幕密度
             return new List<WaveConfig>
             {
-                new WaveConfig { WaveNumber = 1, DurationSeconds = 40f, MeleeCount = 12, RangedCount = 5, BossCount = 0, TreeCount = 4 },
-                new WaveConfig { WaveNumber = 2, DurationSeconds = 55f, MeleeCount = 22, RangedCount = 12, BossCount = 0, TreeCount = 5 },
-                new WaveConfig { WaveNumber = 3, DurationSeconds = 75f, MeleeCount = 34, RangedCount = 22, BossCount = 0, TreeCount = 6 },
-                new WaveConfig { WaveNumber = 4, DurationSeconds = 90f, MeleeCount = 42, RangedCount = 28, BossCount = 1, TreeCount = 6 }
+                new WaveConfig { WaveNumber = 1, DurationSeconds = 40f, MeleeCount = 27, RangedCount = 8, BossCount = 0, TreeCount = 4 },
+                new WaveConfig { WaveNumber = 2, DurationSeconds = 55f, MeleeCount = 60, RangedCount = 20, BossCount = 0, TreeCount = 5 },
+                new WaveConfig { WaveNumber = 3, DurationSeconds = 75f, MeleeCount = 112, RangedCount = 38, BossCount = 0, TreeCount = 6 },
+                new WaveConfig { WaveNumber = 4, DurationSeconds = 90f, MeleeCount = 148, RangedCount = 52, BossCount = 1, TreeCount = 6 }
             };
         }
     }

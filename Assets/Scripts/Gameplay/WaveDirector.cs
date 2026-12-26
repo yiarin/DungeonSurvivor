@@ -11,13 +11,18 @@ namespace DungeonSurvivor
     {
         public static WaveDirector Instance { get; private set; }
 
+        public const int MaxConcurrentEnemies = 45;
+
         public float RemainingTime { get; private set; }
         public float TotalWaveTime { get; private set; }
 
         private bool waveRunning;
         private readonly List<Coroutine> activeCoroutines = new List<Coroutine>();
         private readonly List<GameObject> activeWarnings = new List<GameObject>();
+        private int pendingSpawnCount;
         private bool countdownSfxPlayed;
+
+        public int ActiveAndPendingEnemyCount => EnemyBehaviour.ActiveEnemies.Count + pendingSpawnCount;
 
         private void Awake()
         {
@@ -46,12 +51,14 @@ namespace DungeonSurvivor
             }
 
             // 计算本波敌人总数（受难度倍率影响）
-            int meleeTotal = Mathf.Max(3, Mathf.RoundToInt(waveCfg.MeleeCount * diffCfg.SpawnCountMultiplier));
-            int rangedTotal = Mathf.Max(1, Mathf.RoundToInt(waveCfg.RangedCount * diffCfg.SpawnCountMultiplier));
+            int meleeTotal = Mathf.Max(5, Mathf.RoundToInt(waveCfg.MeleeCount * diffCfg.SpawnCountMultiplier));
+            int rangedTotal = Mathf.Max(2, Mathf.RoundToInt(waveCfg.RangedCount * diffCfg.SpawnCountMultiplier));
             int bossTotal = waveCfg.BossCount;
 
-            activeCoroutines.Add(StartCoroutine(SpawnBatchRoutine("xiami", meleeTotal, TotalWaveTime * 0.82f, diffCfg)));
-            activeCoroutines.Add(StartCoroutine(SpawnBatchRoutine("dapan", rangedTotal, TotalWaveTime * 0.85f, diffCfg)));
+            // 延长生成时间至接近波次结束（预留约 2.0s 给预警与收尾），避免后期长时间无怪可打
+            float spawnWindow = Mathf.Max(6f, TotalWaveTime - 2.0f);
+            activeCoroutines.Add(StartCoroutine(SpawnBatchRoutine("xiami", meleeTotal, spawnWindow, diffCfg, minGroup: 2, maxGroup: 4)));
+            activeCoroutines.Add(StartCoroutine(SpawnBatchRoutine("dapan", rangedTotal, spawnWindow, diffCfg, minGroup: 1, maxGroup: 2)));
 
             if (bossTotal > 0)
             {
@@ -84,24 +91,56 @@ namespace DungeonSurvivor
             GameEvents.RaiseWaveProgressChanged(GameController.Instance.Run.CurrentWave, RemainingTime, TotalWaveTime);
         }
 
-        private IEnumerator SpawnBatchRoutine(string enemyId, int count, float spreadDuration, DifficultyConfig diff)
+        private IEnumerator SpawnBatchRoutine(string enemyId, int totalCount, float spreadDuration, DifficultyConfig diff, int minGroup, int maxGroup)
         {
-            if (count <= 0) yield break;
-            float interval = Mathf.Max(0.45f, spreadDuration / count);
+            if (totalCount <= 0) yield break;
 
-            yield return new WaitForSeconds(Random.Range(0.4f, 1.2f));
-            for (int i = 0; i < count; i++)
+            yield return new WaitForSeconds(Random.Range(0.25f, 0.7f));
+            int spawned = 0;
+
+            while (waveRunning && spawned < totalCount)
             {
+                float elapsed = TotalWaveTime - RemainingTime;
+                float progress = TotalWaveTime > 0.1f ? Mathf.Clamp01(elapsed / TotalWaveTime) : 0f;
+                float timeLeftForSpawns = Mathf.Max(0.5f, spreadDuration - elapsed);
+
+                // 波次中段与后段（40%~55%、72%~88%）触发小规模集中进攻节奏
+                bool isSurge = (progress >= 0.40f && progress <= 0.55f) || (progress >= 0.72f && progress <= 0.88f);
+                int desiredGroup = Random.Range(minGroup, maxGroup + 1) + (isSurge ? 1 : 0);
+                int remainingToSpawn = totalCount - spawned;
+
+                // 将等待生成的预警对象纳入 45 同屏上限控制，避免集中生成超限
+                while (waveRunning && ActiveAndPendingEnemyCount >= MaxConcurrentEnemies)
+                    yield return new WaitForSeconds(0.15f);
+
                 if (!waveRunning) yield break;
 
-                // 限制同屏敌人上限避免卡顿
-                while (waveRunning && EnemyBehaviour.ActiveEnemies.Count >= 45)
-                    yield return new WaitForSeconds(0.5f);
+                int availableSlots = Mathf.Max(1, MaxConcurrentEnemies - ActiveAndPendingEnemyCount);
+                int batchSize = Mathf.Min(desiredGroup, remainingToSpawn, availableSlots);
 
-                if (!waveRunning) yield break;
-                Vector3 pos = FindSafeSpawnPoint(5.0f);
-                activeCoroutines.Add(StartCoroutine(SpawnWithWarning(enemyId, pos, diff)));
-                yield return new WaitForSeconds(interval * Random.Range(0.75f, 1.25f));
+                // 小批量成群生成在同一安全区域附近
+                Vector3 clusterCenter = FindSafeSpawnPoint(5.2f);
+                for (int k = 0; k < batchSize; k++)
+                {
+                    Vector3 offset = k == 0 ? Vector3.zero : (Vector3)(Random.insideUnitCircle * 1.45f);
+                    Vector3 pos = ArenaBuilder.Instance != null
+                        ? ArenaBuilder.Instance.ClampInsideArena(clusterCenter + offset, 1.0f)
+                        : clusterCenter + offset;
+
+                    pendingSpawnCount++;
+                    activeCoroutines.Add(StartCoroutine(SpawnWithWarning(enemyId, pos, diff)));
+                    spawned++;
+                }
+
+                if (spawned >= totalCount) break;
+
+                // 动态计算下一批间隔（取消原 0.45s 硬下限，确保高密度波次在结束前实际刷完）
+                float avgGroup = (minGroup + maxGroup) * 0.5f;
+                float remainingBatches = Mathf.Max(1f, (totalCount - spawned) / avgGroup);
+                float baseInterval = timeLeftForSpawns / remainingBatches;
+                float surgeScale = isSurge ? 0.72f : 1.0f;
+                float wait = Mathf.Clamp(baseInterval * surgeScale * Random.Range(0.75f, 1.2f), 0.12f, 2.2f);
+                yield return new WaitForSeconds(wait);
             }
         }
 
@@ -110,6 +149,7 @@ namespace DungeonSurvivor
             yield return new WaitForSeconds(delay);
             if (!waveRunning) yield break;
             Vector3 pos = FindSafeSpawnPoint(7.5f);
+            pendingSpawnCount++;
             activeCoroutines.Add(StartCoroutine(SpawnWithWarning("MouseDog", pos, diff, 1.5f)));
         }
 
@@ -134,6 +174,7 @@ namespace DungeonSurvivor
             {
                 if (!waveRunning)
                 {
+                    pendingSpawnCount = Mathf.Max(0, pendingSpawnCount - 1);
                     activeWarnings.Remove(warnObj);
                     ObjectPool.Instance?.Release(warnObj);
                     yield break;
@@ -147,6 +188,7 @@ namespace DungeonSurvivor
                 yield return null;
             }
 
+            pendingSpawnCount = Mathf.Max(0, pendingSpawnCount - 1);
             activeWarnings.Remove(warnObj);
             ObjectPool.Instance?.Release(warnObj);
 
@@ -249,6 +291,7 @@ namespace DungeonSurvivor
 
         private void ClearWarnings()
         {
+            pendingSpawnCount = 0;
             for (int i = activeWarnings.Count - 1; i >= 0; i--)
             {
                 if (activeWarnings[i] != null)
