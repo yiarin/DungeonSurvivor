@@ -207,6 +207,11 @@ namespace DungeonSurvivor
             float waveHpScale = 1f + (GameController.Instance.Run.CurrentWave - 1) * 0.22f;
             enemy.Initialize(cfg, diff.EnemyHpMultiplier * waveHpScale, diff.EnemyDamageMultiplier);
             AudioManager.Instance?.PlaySfx("CreateSpriteEnd", 0.3f);
+
+            if (cfg.Kind == EnemyKind.Boss)
+            {
+                AudioManager.Instance?.PlayBgm(AudioManager.BgmBoss);
+            }
         }
 
         public void SpawnTree(Vector3 pos)

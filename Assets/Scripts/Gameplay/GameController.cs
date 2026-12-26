@@ -157,7 +157,23 @@ namespace DungeonSurvivor
         public void SetFlowState(GameFlowState next)
         {
             FlowState = next;
+            UpdateBgmDuckForCurrentState();
             GameEvents.RaiseGameStateChanged();
+        }
+
+        private void UpdateBgmDuckForCurrentState()
+        {
+            if (AudioManager.Instance == null) return;
+            if (IsPaused)
+            {
+                AudioManager.Instance.SetBgmDuckFactor(0.38f);
+                return;
+            }
+
+            bool isIntermission = FlowState == GameFlowState.Shop ||
+                                  FlowState == GameFlowState.LevelUpReward ||
+                                  FlowState == GameFlowState.CrateReward;
+            AudioManager.Instance.SetBgmDuckFactor(isIntermission ? 0.48f : 1.0f);
         }
 
         public void EnterMainMenu()
@@ -167,7 +183,7 @@ namespace DungeonSurvivor
             if (PlayerController.Instance != null)
                 PlayerController.Instance.gameObject.SetActive(false);
 
-            AudioManager.Instance?.PlayBgm("BG");
+            AudioManager.Instance?.PlayBgm(AudioManager.BgmMenu);
             SetFlowState(GameFlowState.MainMenu);
         }
 
@@ -212,6 +228,7 @@ namespace DungeonSurvivor
             }
 
             SetFlowState(GameFlowState.WaveCombat);
+            AudioManager.Instance?.PlayBgm(AudioManager.BgmBattle);
             WaveDirector.Instance?.StartWave(Run);
         }
 
@@ -305,6 +322,7 @@ namespace DungeonSurvivor
             if (PlayerController.Instance != null)
                 PlayerController.Instance.gameObject.SetActive(false);
 
+            AudioManager.Instance?.PlayBgm(AudioManager.BgmMenu);
             SetFlowState(GameFlowState.GameOver);
         }
 
@@ -317,6 +335,7 @@ namespace DungeonSurvivor
         {
             IsPaused = paused;
             Time.timeScale = paused ? 0f : 1f;
+            UpdateBgmDuckForCurrentState();
             GameEvents.RaiseGameStateChanged();
         }
     }
