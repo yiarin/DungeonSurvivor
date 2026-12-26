@@ -23,5 +23,19 @@ namespace DungeonSurvivor.EditorTools
             importer.alphaIsTransparency = true;
             importer.wrapMode = TextureWrapMode.Clamp;
         }
+
+        private void OnPreprocessAudio()
+        {
+            if (!assetPath.StartsWith("Assets/Resources/Audio/BGM_"))
+                return;
+
+            var importer = (AudioImporter)assetImporter;
+            importer.forceToMono = false;
+            var settings = importer.defaultSampleSettings;
+            settings.loadType = AudioClipLoadType.DecompressOnLoad;
+            settings.compressionFormat = AudioCompressionFormat.Vorbis;
+            settings.quality = 0.75f;
+            importer.defaultSampleSettings = settings;
+        }
     }
 }

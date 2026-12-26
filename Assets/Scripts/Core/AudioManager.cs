@@ -13,7 +13,7 @@ namespace DungeonSurvivor
         public const string BgmBattle = "BGM_Battle";
         public const string BgmBoss = "BGM_Boss";
 
-        private const float BgmHeadroomScale = 0.72f; // 预留余量避免 BGM 盖过战斗音效
+        private const float BgmHeadroomScale = 0.56f; // 结合 BGM/SFX 实测响度预留余量，优先保证像素音效清晰度
         private const float FadeHalfDuration = 0.42f; // 淡出 + 淡入总计约 0.84 秒
         private const float DuckSmoothSpeed = 6.0f;
 
