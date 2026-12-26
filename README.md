@@ -4,7 +4,7 @@
 
 玩家需要在不断涌现的敌人中生存，通过收集金币、购买道具、合成武器和选择属性升级，构建自己的战斗流派，最终迎战地牢深处的 Boss。
 
-[下载 Windows 试玩版](https://github.com/yiarin/DungeonSurvivor/releases/download/v1.0.0/DungeonSurvivor-Windows.zip) · [查看 Releases](https://github.com/yiarin/DungeonSurvivor/releases)
+[下载 Windows 试玩版](https://github.com/yiarin/DungeonSurvivor/releases/latest/download/DungeonSurvivor-Windows.zip) · [观看实机演示视频](https://yiarin.github.io/DungeonSurvivor/) · [查看 Releases](https://github.com/yiarin/DungeonSurvivor/releases)
 
 ## 游戏截图
 
