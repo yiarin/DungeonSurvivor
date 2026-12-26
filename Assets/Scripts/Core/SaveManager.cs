@@ -23,6 +23,7 @@ namespace DungeonSurvivor
         public float masterVolume = 0.8f;
         public float bgmVolume = 0.5f;
         public float sfxVolume = 0.75f;
+        public bool isFullscreen = true;
     }
 
     /// <summary>
@@ -132,7 +133,14 @@ namespace DungeonSurvivor
 
         public static void ResetProgress()
         {
-            cachedData = new SaveData();
+            var prev = Data;
+            cachedData = new SaveData
+            {
+                masterVolume = prev.masterVolume,
+                bgmVolume = prev.bgmVolume,
+                sfxVolume = prev.sfxVolume,
+                isFullscreen = prev.isFullscreen
+            };
             Save();
         }
     }

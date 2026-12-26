@@ -14,6 +14,7 @@ namespace DungeonSurvivor
         public RunState Run { get; private set; } = new RunState();
         public GameFlowState FlowState { get; private set; } = GameFlowState.MainMenu;
         public bool IsPaused { get; private set; }
+        public bool IsFullscreen => SaveManager.Data.isFullscreen;
 
         private ItemConfig currentCrateItem;
         private int currentCrateType;
@@ -74,17 +75,81 @@ namespace DungeonSurvivor
             }
             Instance = this;
             SaveManager.Load();
+            ApplySavedDisplayMode();
+        }
+
+        private void ApplySavedDisplayMode()
+        {
+            // 若启动命令行显式指定了窗口参数，则尊重命令行参数不强行覆盖
+            foreach (var arg in System.Environment.GetCommandLineArgs())
+            {
+                if (arg == "-screen-fullscreen" || arg == "-popupwindow")
+                    return;
+            }
+            ApplyDisplayMode(SaveManager.Data.isFullscreen, saveToDisk: false);
+        }
+
+        public void SetDisplayMode(bool fullscreen)
+        {
+            ApplyDisplayMode(fullscreen, saveToDisk: true);
+            GameEvents.RaiseGameStateChanged();
+        }
+
+        public void ToggleDisplayMode()
+        {
+            SetDisplayMode(!IsFullscreen);
+        }
+
+        private void ApplyDisplayMode(bool fullscreen, bool saveToDisk)
+        {
+            if (fullscreen)
+            {
+                int w = Display.main != null && Display.main.systemWidth > 0 ? Display.main.systemWidth : Screen.currentResolution.width;
+                int h = Display.main != null && Display.main.systemHeight > 0 ? Display.main.systemHeight : Screen.currentResolution.height;
+                Screen.SetResolution(w, h, FullScreenMode.FullScreenWindow);
+            }
+            else
+            {
+                Screen.SetResolution(1280, 720, FullScreenMode.Windowed);
+            }
+
+            if (saveToDisk)
+            {
+                SaveManager.Data.isFullscreen = fullscreen;
+                SaveManager.Save();
+            }
+        }
+
+        public void QuitGame()
+        {
+            SaveManager.Save();
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
         }
 
         private void Update()
         {
             var kb = Keyboard.current;
-            if (kb != null && kb.escapeKey.wasPressedThisFrame)
+            if (kb != null)
             {
-                if (FlowState == GameFlowState.WaveCombat || FlowState == GameFlowState.Shop ||
-                    FlowState == GameFlowState.LevelUpReward || FlowState == GameFlowState.CrateReward)
+                bool altHeld = kb.leftAltKey.isPressed || kb.rightAltKey.isPressed;
+                bool enterPressed = kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame;
+                if (altHeld && enterPressed)
                 {
-                    TogglePause();
+                    ToggleDisplayMode();
+                    return;
+                }
+
+                if (kb.escapeKey.wasPressedThisFrame)
+                {
+                    if (FlowState == GameFlowState.WaveCombat || FlowState == GameFlowState.Shop ||
+                        FlowState == GameFlowState.LevelUpReward || FlowState == GameFlowState.CrateReward)
+                    {
+                        TogglePause();
+                    }
                 }
             }
         }

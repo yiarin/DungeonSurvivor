@@ -48,11 +48,14 @@ namespace DungeonSurvivor
         private Text overUnlockBanner;
         private Text overBuildSummary;
 
-        // 暂停与设置弹窗
+        // 暂停与游戏设置弹窗
         private GameObject pauseModal;
+        private Text pauseTitleText;
         private Slider masterSlider;
         private Slider bgmSlider;
         private Slider sfxSlider;
+        private Button displayModeBtn;
+        private Text displayModeBtnText;
         private Button resumeBtn;
         private Button backToMenuBtn;
 
@@ -77,14 +80,28 @@ namespace DungeonSurvivor
             else if (state == GameFlowState.Shop) RefreshShopPanel();
             else if (state == GameFlowState.GameOver) RefreshGameOverPanel();
 
-            pauseModal.SetActive(isPaused);
-            if (isPaused) SyncVolumeSliders(showBackToMenu: state != GameFlowState.MainMenu);
+            if (isPaused)
+            {
+                pauseModal.SetActive(true);
+                pauseModal.transform.SetAsLastSibling();
+                SyncSettingsModal(showBackToMenu: state != GameFlowState.MainMenu);
+            }
+            else if (state != GameFlowState.MainMenu)
+            {
+                pauseModal.SetActive(false);
+            }
+            else if (pauseModal.activeSelf)
+            {
+                pauseModal.transform.SetAsLastSibling();
+                SyncSettingsModal(showBackToMenu: false);
+            }
         }
 
         public void OpenSettingsOnly()
         {
             pauseModal.SetActive(true);
-            SyncVolumeSliders(showBackToMenu: false);
+            pauseModal.transform.SetAsLastSibling();
+            SyncSettingsModal(showBackToMenu: false);
         }
 
         #region 升级四选一
@@ -711,41 +728,61 @@ namespace DungeonSurvivor
         }
         #endregion
 
-        #region 暂停与音量设置弹窗
+        #region 暂停与游戏设置弹窗
         private void BuildPauseModal(RectTransform root)
         {
             var overlay = UIStyleFactory.CreateFullStretchPanel("PauseModal", root, new Color(0f, 0f, 0f, 0.72f));
             pauseModal = overlay.gameObject;
 
             var card = UIStyleFactory.CreateImage("Card", overlay, ArtLibrary.WhiteSprite, UIStyleFactory.CardBg);
-            card.rectTransform.anchorMin = new Vector2(0.32f, 0.22f);
-            card.rectTransform.anchorMax = new Vector2(0.68f, 0.78f);
+            card.rectTransform.anchorMin = new Vector2(0.30f, 0.16f);
+            card.rectTransform.anchorMax = new Vector2(0.70f, 0.84f);
             card.rectTransform.offsetMin = Vector2.zero;
             card.rectTransform.offsetMax = Vector2.zero;
 
-            var title = UIStyleFactory.CreateText("Title", card.rectTransform, "暂停 / 音频设置", 34, TextAnchor.MiddleCenter, UIStyleFactory.AccentGold, FontStyle.Bold);
-            title.rectTransform.anchorMin = new Vector2(0.05f, 0.84f);
-            title.rectTransform.anchorMax = new Vector2(0.95f, 0.96f);
-            title.rectTransform.offsetMin = Vector2.zero;
-            title.rectTransform.offsetMax = Vector2.zero;
+            pauseTitleText = UIStyleFactory.CreateText("Title", card.rectTransform, "暂停 / 游戏设置", 34, TextAnchor.MiddleCenter, UIStyleFactory.AccentGold, FontStyle.Bold);
+            pauseTitleText.rectTransform.anchorMin = new Vector2(0.05f, 0.85f);
+            pauseTitleText.rectTransform.anchorMax = new Vector2(0.95f, 0.96f);
+            pauseTitleText.rectTransform.offsetMin = Vector2.zero;
+            pauseTitleText.rectTransform.offsetMax = Vector2.zero;
 
-            masterSlider = AddVolumeRow(card.rectTransform, "主音量", 0.70f, v => ApplySliders());
-            bgmSlider = AddVolumeRow(card.rectTransform, "背景音乐", 0.56f, v => ApplySliders());
-            sfxSlider = AddVolumeRow(card.rectTransform, "战斗音效", 0.42f, v => ApplySliders());
+            masterSlider = AddVolumeRow(card.rectTransform, "主音量", 0.74f, v => ApplySliders());
+            bgmSlider = AddVolumeRow(card.rectTransform, "背景音乐", 0.63f, v => ApplySliders());
+            sfxSlider = AddVolumeRow(card.rectTransform, "战斗音效", 0.52f, v => ApplySliders());
+
+            // 显示模式切换行（支持点击切换及 Alt+Enter 快捷键）
+            var dispLbl = UIStyleFactory.CreateText("DisplayModeLbl", card.rectTransform, "显示模式", 22, TextAnchor.MiddleLeft, Color.white);
+            dispLbl.rectTransform.anchorMin = new Vector2(0.08f, 0.35f);
+            dispLbl.rectTransform.anchorMax = new Vector2(0.32f, 0.45f);
+            dispLbl.rectTransform.offsetMin = Vector2.zero;
+            dispLbl.rectTransform.offsetMax = Vector2.zero;
+
+            displayModeBtn = UIStyleFactory.CreateButton("DisplayModeBtn", card.rectTransform, "全屏模式 (Alt+Enter)", UIStyleFactory.AccentBlue, () =>
+            {
+                AudioManager.Instance?.PlaySfx("ButtonOnclick");
+                GameController.Instance?.ToggleDisplayMode();
+                RefreshDisplayModeLabel();
+            }, 20);
+            var dmRt = displayModeBtn.GetComponent<RectTransform>();
+            dmRt.anchorMin = new Vector2(0.35f, 0.36f);
+            dmRt.anchorMax = new Vector2(0.92f, 0.44f);
+            dmRt.offsetMin = Vector2.zero;
+            dmRt.offsetMax = Vector2.zero;
+            displayModeBtnText = displayModeBtn.GetComponentInChildren<Text>();
 
             resumeBtn = UIStyleFactory.CreateButton("ResumeBtn", card.rectTransform, "继续 / 关闭", UIStyleFactory.AccentGreen, () =>
             {
                 if (GameController.Instance.IsPaused) GameController.Instance.SetPause(false);
                 else pauseModal.SetActive(false);
-            }, 24, new Vector2(260, 56));
+            }, 24, new Vector2(280, 54));
             var rRt = resumeBtn.GetComponent<RectTransform>();
-            rRt.anchorMin = new Vector2(0.5f, 0.25f);
-            rRt.anchorMax = new Vector2(0.5f, 0.25f);
+            rRt.anchorMin = new Vector2(0.5f, 0.22f);
+            rRt.anchorMax = new Vector2(0.5f, 0.22f);
 
-            backToMenuBtn = UIStyleFactory.CreateButton("BackMenuBtn", card.rectTransform, "放弃本局并返回主菜单", UIStyleFactory.AccentRed, () => GameController.Instance.EnterMainMenu(), 21, new Vector2(260, 50));
+            backToMenuBtn = UIStyleFactory.CreateButton("BackMenuBtn", card.rectTransform, "放弃本局并返回主菜单", UIStyleFactory.AccentRed, () => GameController.Instance.EnterMainMenu(), 21, new Vector2(280, 48));
             var bRt = backToMenuBtn.GetComponent<RectTransform>();
-            bRt.anchorMin = new Vector2(0.5f, 0.11f);
-            bRt.anchorMax = new Vector2(0.5f, 0.11f);
+            bRt.anchorMin = new Vector2(0.5f, 0.10f);
+            bRt.anchorMax = new Vector2(0.5f, 0.10f);
 
             pauseModal.SetActive(false);
         }
@@ -767,15 +804,26 @@ namespace DungeonSurvivor
             return slider;
         }
 
-        private void SyncVolumeSliders(bool showBackToMenu)
+        private void SyncSettingsModal(bool showBackToMenu)
         {
+            if (pauseTitleText != null)
+                pauseTitleText.text = showBackToMenu ? "暂停 / 游戏设置" : "游戏设置";
+
             if (AudioManager.Instance != null)
             {
                 masterSlider.SetValueWithoutNotify(AudioManager.Instance.MasterVolume);
                 bgmSlider.SetValueWithoutNotify(AudioManager.Instance.BgmVolume);
                 sfxSlider.SetValueWithoutNotify(AudioManager.Instance.SfxVolume);
             }
+            RefreshDisplayModeLabel();
             backToMenuBtn.gameObject.SetActive(showBackToMenu);
+        }
+
+        private void RefreshDisplayModeLabel()
+        {
+            if (displayModeBtnText == null || GameController.Instance == null) return;
+            bool isFs = GameController.Instance.IsFullscreen;
+            displayModeBtnText.text = isFs ? "当前：全屏模式（点击切窗口 / Alt+Enter）" : "当前：窗口模式（点击切全屏 / Alt+Enter）";
         }
 
         private void ApplySliders()

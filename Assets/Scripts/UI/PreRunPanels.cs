@@ -73,14 +73,22 @@ namespace DungeonSurvivor
             sub.rectTransform.anchorMax = new Vector2(0.5f, 0.67f);
             sub.rectTransform.sizeDelta = new Vector2(1000, 44);
 
-            var startBtn = UIStyleFactory.CreateButton("StartBtn", panel, "开始游戏", UIStyleFactory.AccentGreen, () => GameController.Instance.OpenRoleSelect(), 32, new Vector2(320, 74));
-            startBtn.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 30);
+            var startBtn = UIStyleFactory.CreateButton("StartBtn", panel, "开始游戏", UIStyleFactory.AccentGreen, () => GameController.Instance.OpenRoleSelect(), 32, new Vector2(320, 72));
+            startBtn.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 56);
 
-            var setBtn = UIStyleFactory.CreateButton("SettingsBtn", panel, "音频设置", UIStyleFactory.AccentBlue, () => onOpenSettings?.Invoke(), 26, new Vector2(320, 62));
-            setBtn.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -56);
+            var setBtn = UIStyleFactory.CreateButton("SettingsBtn", panel, "游戏设置", UIStyleFactory.AccentBlue, () => onOpenSettings?.Invoke(), 26, new Vector2(320, 60));
+            setBtn.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -24);
 
-            var resetBtn = UIStyleFactory.CreateButton("ResetSaveBtn", panel, "重置本地存档", new Color(0.42f, 0.25f, 0.25f, 1f), OnClickResetSave, 22, new Vector2(320, 52));
-            resetBtn.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -130);
+            var quitBtn = UIStyleFactory.CreateButton("QuitBtn", panel, "退出游戏", new Color(0.28f, 0.32f, 0.40f, 1f), () => GameController.Instance.QuitGame(), 24, new Vector2(320, 56));
+            quitBtn.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -96);
+
+            // 将重置存档按钮放在右下角并保持低饱和暗红色，与主操作区及退出按钮明确区分
+            var resetBtn = UIStyleFactory.CreateButton("ResetSaveBtn", panel, "重置本地存档", new Color(0.45f, 0.20f, 0.20f, 0.92f), OnClickResetSave, 18, new Vector2(210, 44));
+            var resetRt = resetBtn.GetComponent<RectTransform>();
+            resetRt.anchorMin = new Vector2(1f, 0f);
+            resetRt.anchorMax = new Vector2(1f, 0f);
+            resetRt.pivot = new Vector2(1f, 0f);
+            resetRt.anchoredPosition = new Vector2(-24, 24);
             resetBtnLabel = resetBtn.GetComponentInChildren<Text>();
 
             mainMenuStatsText = UIStyleFactory.CreateText("SaveStats", panel, "", 21, TextAnchor.MiddleCenter, new Color(0.8f, 0.84f, 0.9f));
