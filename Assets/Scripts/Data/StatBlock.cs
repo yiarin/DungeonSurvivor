@@ -39,7 +39,7 @@ namespace DungeonSurvivor
         public static StatBlock CreateBaseDefaults()
         {
             var s = new StatBlock();
-            s.Set(MainStatType.MaxHealth, 10f);
+            s.Set(MainStatType.MaxHealth, 14f);
             s.Set(MainStatType.DamagePercent, 0f);
             s.Set(MainStatType.Range, 3f);
             s.Set(SecondaryStatType.MaxWeapons, 6f);
