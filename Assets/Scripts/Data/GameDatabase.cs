@@ -97,6 +97,16 @@ namespace DungeonSurvivor
         public int CoinDropMax;
     }
 
+    public class BalanceConfig
+    {
+        public float NormalEnemyCoinDropChance = 0.50f;
+        public float ExpRequirementMultiplier = 1.5f;
+        public float NormalEnemyBaseCrateChance = 0.025f;
+        public float NormalEnemyCrateLuckPerPoint = 0.0015f;
+        public float NormalEnemyMaxCrateChance = 0.14f;
+        public float NormalEnemyCrateChanceScale = 0.30f;
+    }
+
     public class WaveConfig
     {
         public int WaveNumber;
@@ -112,6 +122,7 @@ namespace DungeonSurvivor
     /// </summary>
     public static class GameDatabase
     {
+        public static readonly BalanceConfig Balance = new BalanceConfig();
         public static readonly List<RoleConfig> Roles;
         public static readonly List<WeaponConfig> Weapons;
         public static readonly List<ItemConfig> Items;

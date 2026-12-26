@@ -337,14 +337,19 @@ namespace DungeonSurvivor
             var director = WaveDirector.Instance;
             if (director == null) return;
 
-            int coins = Random.Range(Config.CoinDropMin, Config.CoinDropMax + 1);
-            int dropPieces = Config.Kind == EnemyKind.Boss ? 10 : Mathf.Min(coins, 3);
-            int valuePerPiece = Mathf.Max(1, Mathf.RoundToInt((float)coins / dropPieces));
-
-            for (int i = 0; i < dropPieces; i++)
+            var balance = GameDatabase.Balance;
+            bool shouldDropCoins = Config.Kind == EnemyKind.Boss || Random.value < balance.NormalEnemyCoinDropChance;
+            if (shouldDropCoins)
             {
-                Vector3 offset = (Vector3)(Random.insideUnitCircle * 0.65f);
-                director.SpawnPickup(PickupKind.Coin, transform.position + offset, valuePerPiece);
+                int coins = Random.Range(Config.CoinDropMin, Config.CoinDropMax + 1);
+                int dropPieces = Config.Kind == EnemyKind.Boss ? 10 : Mathf.Min(coins, 3);
+                int valuePerPiece = Mathf.Max(1, Mathf.RoundToInt((float)coins / dropPieces));
+
+                for (int i = 0; i < dropPieces; i++)
+                {
+                    Vector3 offset = (Vector3)(Random.insideUnitCircle * 0.65f);
+                    director.SpawnPickup(PickupKind.Coin, transform.position + offset, valuePerPiece);
+                }
             }
 
             float luck = GameController.Instance.Run.ComputedStats.Get(MainStatType.Luck);
@@ -358,7 +363,8 @@ namespace DungeonSurvivor
                 if (Random.value < medChance)
                     director.SpawnPickup(PickupKind.Medicine, transform.position + Vector3.right * 0.35f, 4);
 
-                float crateChance = Mathf.Clamp(0.025f + luck * 0.0015f, 0.02f, 0.14f);
+                float rawCrateChance = Mathf.Clamp(balance.NormalEnemyBaseCrateChance + luck * balance.NormalEnemyCrateLuckPerPoint, 0.02f, balance.NormalEnemyMaxCrateChance);
+                float crateChance = rawCrateChance * balance.NormalEnemyCrateChanceScale;
                 if (Random.value < crateChance)
                     director.SpawnPickup(PickupKind.GreenCrate, transform.position + Vector3.left * 0.35f, 1);
             }

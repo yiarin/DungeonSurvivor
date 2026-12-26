@@ -42,7 +42,7 @@ namespace DungeonSurvivor
         public int StoredCoins { get; private set; } // 上一波未拾取的储蓄袋金币
         public int Level { get; private set; } = 1;
         public int Exp { get; private set; }
-        public int ExpToNext => 12 + (Level - 1) * 8;
+        public int ExpToNext => Mathf.Max(1, Mathf.RoundToInt((12 + (Level - 1) * 8) * GameDatabase.Balance.ExpRequirementMultiplier));
 
         public int PendingLevelUps { get; set; }
         public Queue<int> PendingCrates { get; } = new Queue<int>(); // 1=绿箱, 2=红箱
