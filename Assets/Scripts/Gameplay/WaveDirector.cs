@@ -134,13 +134,21 @@ namespace DungeonSurvivor
 
                 if (spawned >= totalCount) break;
 
-                // 动态计算下一批间隔（取消原 0.45s 硬下限，确保高密度波次在结束前实际刷完）
+                // 动态计算下一批间隔；若场上怪物极少（<3只）则提前结束等待，避免出现无怪可打的空窗期
                 float avgGroup = (minGroup + maxGroup) * 0.5f;
                 float remainingBatches = Mathf.Max(1f, (totalCount - spawned) / avgGroup);
                 float baseInterval = timeLeftForSpawns / remainingBatches;
                 float surgeScale = isSurge ? 0.72f : 1.0f;
-                float wait = Mathf.Clamp(baseInterval * surgeScale * Random.Range(0.75f, 1.2f), 0.12f, 2.2f);
-                yield return new WaitForSeconds(wait);
+                float wait = Mathf.Clamp(baseInterval * surgeScale * Random.Range(0.75f, 1.15f), 0.12f, 1.85f);
+
+                float waited = 0f;
+                while (waveRunning && waited < wait)
+                {
+                    if (waited >= 0.25f && ActiveAndPendingEnemyCount < 3)
+                        break;
+                    waited += Time.deltaTime;
+                    yield return null;
+                }
             }
         }
 
